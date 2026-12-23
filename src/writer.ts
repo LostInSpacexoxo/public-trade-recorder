@@ -128,10 +128,11 @@ export async function createTradeFileWriter(options: WriterOptions = {}): Promis
       }
       const append = options.append || files.has(active[0].path)
       const states = await Promise.all(active.map(o => append
-        ? inspect(o, Boolean(rotateRows) || formats.length > 1)
+        ? inspect(o, Boolean(rotateRows))
         : { rows: 0, separator: o.format === 'csv' ? formatTradeCsvHeader() : '' }))
-      rows = states[0].rows
-      if (states.some(s => s.rows !== rows)) throw new Error('CSV and JSONL row counts differ')
+      // A caller can add a second format to an existing archive. Start
+      // rotating when the fuller part reaches its limit.
+      rows = Math.max(...states.map(state => state.rows))
       for (const [i, output] of active.entries()) {
         if (!append) {
           await output.handle.truncate(0)

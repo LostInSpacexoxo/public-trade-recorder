@@ -60,11 +60,14 @@ test('switches UTC trade dates and returns to a previous date without truncating
   assert.equal(await readFile(join(dir,'trades-2026-01-01.csv'),'utf8'), formatTradeCsvHeader() + formatTradeCsvRow(row).repeat(2))
 })
 
-test('append refuses inconsistent paired archives before adding a trade', async t => {
+test('append can add JSONL to an existing CSV recording', async t => {
   const dir = await directory(t)
-  const writer = await createTradeFileWriter({ outDir: dir, format: 'both' })
-  await writer.write(row)
-  await writer.close()
-  await writeFile(join(dir, 'trades.jsonl'), '')
-  await assert.rejects(createTradeFileWriter({ outDir: dir, format: 'both', append: true }), /row counts differ/)
+  const csv = await createTradeFileWriter({ outDir: dir })
+  await csv.write(row)
+  await csv.close()
+  const paired = await createTradeFileWriter({ outDir: dir, format: 'both', append: true })
+  await paired.write(row)
+  await paired.close()
+  assert.equal(await readFile(join(dir, 'trades.csv'), 'utf8'), formatTradeCsvHeader() + formatTradeCsvRow(row).repeat(2))
+  assert.equal(await readFile(join(dir, 'trades.jsonl'), 'utf8'), formatTradeJsonl(row))
 })

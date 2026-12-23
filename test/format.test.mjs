@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { formatTradeCsvHeader, formatTradeCsvRow, parseTradeCsvRow, formatTradeJsonl } from '../dist/index.js'
 
-export const sample = {
+const sample = {
   timestamp: '2026-01-02T03:04:05.000Z', receivedAt: '2026-01-02T03:04:05.123Z',
   exchange: 'gateio', market: 'spot', symbol: 'BTC/USDT', instrument: 'BTC_USDT',
   tradeId: 'a,"b"\r\nc', side: 'sell', price: '1.23', size: '2', notional: '2.46',

@@ -47,7 +47,7 @@ npx public-trade-recorder --help
 | `--exchange NAME`, `--exchanges A,B` | Select venues. The default polls all six. Use the venue identifiers below. |
 | `--format csv\|jsonl\|both` | Defaults to CSV. A single `--out` path ending in `.jsonl` selects JSONL unless a format is explicit. |
 | `--out PATH`, `--out-dir DIR` | Single-format output defaults to stdout (`-`). A directory uses the basename `trades`. Both formats require a file prefix or directory. |
-| `--append` | Append to the destination and check the CSV header. A new or empty CSV gets a header. Paired files must have matching row counts. |
+| `--append` | Append to the destination and check the CSV header. A new or empty CSV gets a header. Adding a second format starts that file with the new trades. |
 | `--rotate-rows N`, `--rotate-daily` | Split into numbered parts, UTC trade dates, or both. For example, `trades.0001.csv` or `trades-2026-01-01.0001.csv`. Append resumes the last numbered part for each date. |
 | `--interval MS`, `--count N` | Pause between polls (3000 ms by default, minimum 1000). Default to one poll unless a duration, trade limit, or watch is supplied. |
 | `--watch`, `--duration MS`, `--max-trades N` | Run until interruption or the first selected limit. The trade limit counts unique rows written across venues. |

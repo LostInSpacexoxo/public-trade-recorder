@@ -114,3 +114,8 @@ test('a fast venue can reach the limit while another SDK request is in flight', 
   assert.equal(JSON.parse(await readFile(out, 'utf8')).tradeId, id)
   assert.ok(cancelled)
 })
+
+test('wire epoch conversion remains exact near a millisecond boundary', async () => {
+  const { epoch } = await import('../dist/trade.js')
+  assert.equal(epoch('1797985835.9849999999999999999999999999999999', 's'), iso)
+})
