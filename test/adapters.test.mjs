@@ -86,3 +86,31 @@ for (const [exchange, market, symbol, instrument, responses] of cases) {
     assert.equal(calls, responses.length)
   })
 }
+
+test('a fast venue can reach the limit while another SDK request is in flight', { timeout: 5000 }, async t => {
+  const { recordPublicTrades } = await import('../dist/index.js')
+  const { mkdtemp, rm, readFile } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const { tmpdir } = await import('node:os')
+  const dir = await mkdtemp(join(tmpdir(), 'trade-inflight-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  let started
+  const startedKucoin = new Promise(resolve => { started = resolve })
+  let cancelled = false
+  t.mock.method(axios.defaults, 'adapter', async config => {
+    if (config.url.endsWith('/market/histories')) {
+      started()
+      await new Promise(resolve => config.signal.addEventListener('abort', resolve, { once: true }))
+      cancelled = true
+      throw new Error('Request aborted')
+    }
+    await startedKucoin
+    return { data: cases[0][4][0][1], status: 200, statusText: 'OK', headers: {}, config }
+  })
+  const out = join(dir, 'trades.jsonl')
+  const result = await recordPublicTrades({ exchanges: ['kucoin','gateio'], out, maxTrades: 1 })
+  assert.equal(result.written, 1)
+  assert.deepEqual(result.venueErrors, {})
+  assert.equal(JSON.parse(await readFile(out, 'utf8')).tradeId, id)
+  assert.ok(cancelled)
+})

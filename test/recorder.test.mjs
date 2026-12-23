@@ -86,3 +86,13 @@ test('CLI validates arguments and keeps stdout machine-readable', async t => {
   assert.equal(cli('--fixture', '--out', out, '--quiet').stderr, '')
   assert.equal(cli('--fixture', '--out-dir', join(out, 'child')).status, 1)
 })
+
+test('a closed stdout pipe reports a clean write error', async () => {
+  const child = spawn(process.execPath, [...nodeArgs, '--fixture'])
+  child.stdout.destroy()
+  let stderr = ''
+  child.stderr.on('data', chunk => { stderr += chunk })
+  assert.deepEqual(await once(child, 'close'), [1, null])
+  assert.match(stderr, /EPIPE/)
+  assert.doesNotMatch(stderr, /Unhandled/)
+})

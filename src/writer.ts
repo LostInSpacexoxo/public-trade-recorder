@@ -154,8 +154,19 @@ export async function createTradeFileWriter(options: WriterOptions = {}): Promis
   }
 
   function stdout(text: string) {
-    return new Promise<void>((resolve, reject) =>
-      process.stdout.write(text, error => error ? reject(error) : resolve()))
+    return new Promise<void>((resolve, reject) => {
+      // A broken pipe both fails the callback and emits an error on the stream.
+      process.stdout.once('error', reject)
+      process.stdout.write(text, error => {
+        if (error) {
+          reject(error)
+          setImmediate(() => process.stdout.off('error', reject))
+        } else {
+          process.stdout.off('error', reject)
+          resolve()
+        }
+      })
+    })
   }
 
   if (target === '-') {

@@ -71,6 +71,7 @@ export async function recordPublicTrades(options: RecordOptions = {}): Promise<R
   const { venues, market, symbol, interval, count } = validate(options)
   const summary: RecordingSummary = { polls: 0, written: 0, duplicatesSkipped: 0,
     perExchange: Object.fromEntries(venues.map(v => [v, 0])), files: [], venueErrors: {} }
+  if (options.signal?.aborted) return summary
   const writer = await createTradeFileWriter(options)
   const stop = new AbortController()
   const signal = options.signal ? AbortSignal.any([options.signal, stop.signal]) : stop.signal
@@ -99,29 +100,45 @@ export async function recordPublicTrades(options: RecordOptions = {}): Promise<R
     armDeadline()
     while (!signal.aborted && summary.polls < count) {
       summary.polls++
-      const batches = await Promise.allSettled(venues.map(poll))
-      for (const [index, result] of batches.entries()) {
-        const exchange = venues[index]
-        if (result.status === 'rejected') {
+      let writes = Promise.resolve()
+      let failures = 0
+      const requests = venues.map(async exchange => {
+        let trades
+        try {
+          trades = await poll(exchange)
+        } catch (error) {
           if (!signal.aborted) {
+            failures++
             summary.venueErrors[exchange] = { count: (summary.venueErrors[exchange]?.count ?? 0) + 1,
-              message: errorMessage(result.reason) }
+              message: errorMessage(error) }
           }
-          continue
+          return
         }
-        for (const trade of result.value) {
-          if (signal.aborted || summary.written === options.maxTrades) break
-          if (seen.duplicate(exchange, trade.instrument, trade.tradeId)) {
-            summary.duplicatesSkipped++
-            continue
+        // Drain each batch as it arrives. A slow venue must not hold up a file
+        // write, and all venues share the same dedupe window and trade limit.
+        writes = writes.then(async () => {
+          for (const trade of trades) {
+            if (signal.aborted) break
+            if (seen.duplicate(exchange, trade.instrument, trade.tradeId)) {
+              summary.duplicatesSkipped++
+              continue
+            }
+            await writer.write(trade)
+            summary.written++
+            summary.perExchange[exchange]!++
+            if (summary.written === options.maxTrades) stop.abort()
           }
-          await writer.write(trade)
-          summary.written++
-          summary.perExchange[exchange]!++
-        }
+        })
+        await writes
+      })
+      try {
+        await Promise.all(requests)
+      } catch (error) {
+        stop.abort()
+        await Promise.allSettled(requests)
+        throw error
       }
-      if (summary.written === options.maxTrades || summary.polls === count || signal.aborted ||
-        batches.every(result => result.status === 'rejected')) break
+      if (summary.polls === count || signal.aborted || failures === venues.length) break
       try {
         await sleep(interval, undefined, { signal })
       } catch (error) {

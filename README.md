@@ -53,7 +53,7 @@ npx public-trade-recorder --help
 | `--watch`, `--duration MS`, `--max-trades N` | Run until interruption or the first selected limit. The trade limit counts unique rows written across venues. |
 | `--quiet`, `--fixture`, `--help` | Suppress the stderr summary, use offline samples, or print usage. |
 
-Each poll queries the selected venues concurrently. Output follows venue selection order and each venue’s response order. The recorder retains the last 65,536 unique `(exchange, instrument, tradeId)` keys in memory. Restarting with `--append` starts a fresh deduplication window. Busy markets can trade through an entire recent-trades page between polls, so gaps are possible. Use one writer per destination and a fresh prefix for a new rotated archive.
+Each poll queries the selected venues concurrently. Each venue’s batch is written in response order as soon as the writer is available. The recorder retains the last 65,536 unique `(exchange, instrument, tradeId)` keys in memory. Restarting with `--append` starts a fresh deduplication window. Busy markets can trade through an entire recent-trades page between polls, so gaps are possible. Use one writer per destination and a fresh prefix for a new rotated archive.
 
 The CLI closes its files on SIGINT and SIGTERM. Its JSON summary on stderr includes polls, rows written, duplicates skipped, per-exchange counts, files, and the count and latest message for each venue error. A failed venue leaves other venues recording. A poll where every venue fails ends the run. Exit status is `0` for success, `1` for a venue or write error, and `2` for malformed arguments.
 
