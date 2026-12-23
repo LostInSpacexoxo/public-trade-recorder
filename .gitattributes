@@ -1,0 +1,2 @@
+# The README embeds byte-exact CLI output, including CSV CRLF terminators.
+README.md -text whitespace=cr-at-eol
