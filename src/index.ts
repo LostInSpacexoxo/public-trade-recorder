@@ -1,3 +1,5 @@
 export { exchanges } from './trade.js'
 export type { Exchange, Market, Trade, Side } from './trade.js'
 export * from './format.js'
+export { createTradeFileWriter, type WriterOptions, type TradeFileWriter } from './writer.js'
+export { recordPublicTrades, type RecordOptions, type RecordingSummary } from './recorder.js'
