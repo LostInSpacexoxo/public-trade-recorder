@@ -1,4 +1,12 @@
 ```sh
+npm install public-trade-recorder
+# or run without installing:
+npx public-trade-recorder --help
+```
+
+Or install from GitHub:
+
+```sh
 npm install github:LostInSpacexoxo/public-trade-recorder
 ```
 
